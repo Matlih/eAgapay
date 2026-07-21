@@ -1,0 +1,46 @@
+{
+  "requirements": {
+    "letter_of_request": {
+      "title": "LETTER OF REQUEST / APPLICATION FORM",
+      "agencies": ["pcso", "dswd", "congress", "senate"]
+    },
+    "med_cert": {
+      "title": "MEDICAL CERTIFICATE OR ABSTRACT",
+      "agencies": ["pcso", "dswd", "congress", "senate"]
+    },
+    "gov_id": {
+      "title": "VALID GOVERNMENT ID",
+      "agencies": ["pcso", "dswd", "congress", "senate"]
+    },
+    "hospital_bill": {
+      "title": "HOSPITAL BILL / STATEMENT OF ACCOUNT",
+      "agencies": ["pcso", "dswd", "congress", "senate"]
+    },
+    "prescription": {
+      "title": "PRESCRIPTION OR COST ESTIMATE",
+      "agencies": ["pcso", "dswd"]
+    },
+    "brgy_indigency": {
+      "title": "BARANGAY CERTIFICATE OF INDIGENCY",
+      "agencies": ["dswd", "congress", "senate"]
+    },
+    "social_case_study": {
+      "title": "SOCIAL CASE STUDY REPORT",
+      "agencies": ["dswd"]
+    },
+    "lgu_endorsement": {
+      "title": "LGU / BARANGAY ENDORSEMENT",
+      "agencies": ["dswd", "congress", "senate"]
+    }
+  },
+  "agencyMap": {
+    "dswd": ["letter_of_request", "med_cert", "gov_id", "hospital_bill", "prescription", "brgy_indigency", "social_case_study", "lgu_endorsement"],
+    "pcso": ["letter_of_request", "med_cert", "gov_id", "hospital_bill", "prescription"],
+    "congress": ["letter_of_request", "med_cert", "gov_id", "hospital_bill", "brgy_indigency", "lgu_endorsement"],
+    "senate": ["letter_of_request", "med_cert", "gov_id", "hospital_bill", "brgy_indigency", "lgu_endorsement"],
+    "doh": ["letter_of_request", "med_cert", "gov_id", "hospital_bill"],
+    "philhealth": ["letter_of_request", "med_cert", "gov_id", "hospital_bill"],
+    "sss": ["gov_id", "med_cert", "hospital_bill"],
+    "pagcor": ["letter_of_request", "med_cert", "gov_id", "hospital_bill", "brgy_indigency"]
+  }
+}

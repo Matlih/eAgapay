@@ -1,11 +1,55 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { ArrowLeftIcon } from '@heroicons/react/24/solid';
 import Logos from '../components/Logos';
+import { eGovApiService } from '../services/egovApi';
+import { onDeviceMlService } from '../services/onDeviceMl';
 
 export default function FaceAuth() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const dni = location.state?.dni || '';
+  const [livenessToken, setLivenessToken] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    eGovApiService.createLivenessSession('myapp://liveness-callback')
+      .then(res => setLivenessToken(res.session_id))
+      .catch(console.error);
+  }, []);
+
+  const handleVerify = async () => {
+    setLoading(true);
+    try {
+      // 1. Actually open the camera so the user takes a selfie
+      const selfieUri = await onDeviceMlService.scanDocumentNative();
+      
+      // If they cancelled the camera, stop here
+      if (!selfieUri) {
+        setLoading(false);
+        return;
+      }
+
+      // 2. Proceed with verification
+      const verifyRes = await eGovApiService.verifyPersonalInfo({
+        firstName: "JUAN",
+        lastName: "DELA CRUZ",
+        birthDate: "1990-01-01",
+        livenessSessionId: livenessToken || "mock_session_id"
+      });
+      if (verifyRes) {
+        navigate('/dashboard');
+      } else {
+        navigate('/otp');
+      }
+    } catch (err) {
+      console.error(err);
+      navigate('/otp');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="h-full flex flex-col items-center pt-16 px-8 relative">
@@ -23,7 +67,7 @@ export default function FaceAuth() {
       {/* Face Scanner Box (Oval) */}
       <div 
         className="relative w-56 h-60 border-[3px] border-white/40 bg-black/10 rounded-[100px] flex items-center justify-center p-2 mb-2 overflow-hidden shadow-inner backdrop-blur-sm cursor-pointer transition-transform hover:scale-[1.02] duration-300"
-        onClick={() => navigate('/otp')}
+        onClick={handleVerify}
       >
         
         {/* Face Outline Guide */}
@@ -38,10 +82,11 @@ export default function FaceAuth() {
       {/* Action Button */}
       <div className="mt-2 z-10 pb-20">
         <button 
-          onClick={() => navigate('/otp')}
+          onClick={handleVerify}
+          disabled={loading}
           className="w-16 h-16 rounded-full bg-white/30 border-4 border-white flex items-center justify-center shadow-lg hover:bg-white/50 transition"
         >
-          <div className="w-10 h-10 rounded-full bg-eagapay-light-blue/80"></div>
+          <div className={`w-10 h-10 rounded-full ${loading ? 'bg-gray-400' : 'bg-eagapay-light-blue/80'} `}></div>
         </button>
       </div>
 

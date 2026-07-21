@@ -8,11 +8,13 @@ import Requirements from './views/Requirements';
 import Schedule from './views/Schedule';
 import Status from './views/Status';
 import Profile from './views/Profile';
+import { ToastProvider } from './contexts/ToastContext';
 
 function App() {
   return (
-    <div className="max-w-md mx-auto h-screen bg-eagapay-bg relative overflow-hidden shadow-2xl sm:border sm:border-gray-800">
-      <Routes>
+    <ToastProvider>
+      <div className="max-w-md mx-auto h-screen bg-eagapay-bg relative overflow-hidden shadow-2xl sm:border sm:border-gray-800">
+        <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/scan" element={<ScanFace />} />
         <Route path="/face-auth" element={<FaceAuth />} />
@@ -22,8 +24,9 @@ function App() {
         <Route path="/schedule" element={<Schedule />} />
         <Route path="/status" element={<Status />} />
         <Route path="/profile" element={<Profile />} />
-      </Routes>
-    </div>
+        </Routes>
+      </div>
+    </ToastProvider>
   );
 }
 

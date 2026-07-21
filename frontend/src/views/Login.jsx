@@ -1,10 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Logos from '../components/Logos';
+import { onDeviceMlService } from '../services/onDeviceMl';
+import { eGovApiService } from '../services/egovApi';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [dni, setDni] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleScan = async () => {
+    setLoading(true);
+    try {
+      const imageUri = await onDeviceMlService.scanDocumentNative();
+      if (imageUri) {
+        const result = await eGovApiService.extractDocumentData(imageUri);
+        const extractedDni = result.documentNumber || "1234-5678-9012"; 
+        setDni(extractedDni);
+        setTimeout(() => navigate('/face-auth', { state: { dni: extractedDni } }), 1000);
+      }
+    } catch (err) {
+      console.error("Scan failed", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="h-full flex flex-col items-center pt-20 px-8 relative">
@@ -24,6 +45,8 @@ export default function Login() {
         </div>
         <input 
           type="text" 
+          value={dni}
+          onChange={(e) => setDni(e.target.value)}
           placeholder="NATIONAL ID NUMBER"
           className="w-full pl-16 pr-4 py-4 rounded-full text-gray-800 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-400 border-2 border-transparent focus:border-white shadow-inner"
         />
@@ -34,10 +57,11 @@ export default function Login() {
       <p className="font-bold mb-4">OR</p>
 
       <button 
-        onClick={() => navigate('/scan')}
+        onClick={handleScan}
+        disabled={loading}
         className="font-bold underline text-m tracking-wide hover:text-gray-200 transition"
       >
-        SCAN YOUR NATIONAL ID.
+        {loading ? "SCANNING..." : "SCAN YOUR NATIONAL ID."}
       </button>
 
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20 z-[-1] overflow-hidden">

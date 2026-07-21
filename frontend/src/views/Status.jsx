@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import { 
   DocumentTextIcon, 
@@ -11,6 +11,8 @@ import {
 
 export default function Status() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const selectedAgencies = location.state?.selectedAgencies || ['DSWD'];
 
   const steps = [
     {
@@ -56,7 +58,10 @@ export default function Status() {
       
       <div className="px-4 flex-1 overflow-y-auto pb-24 mt-4">
         <div className="bg-white rounded-3xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.08)] border border-gray-100">
-          <h2 className="text-xl font-bold mb-8 text-center text-[#1c3db8]">Medical Assistance</h2>
+          <h2 className="text-xl font-bold mb-2 text-center text-[#1c3db8]">Application Sent!</h2>
+          <p className="text-center text-gray-500 text-xs font-semibold uppercase mb-8 tracking-widest">
+            {selectedAgencies.join(', ')}
+          </p>
           
           {/* Vertical tracker */}
           <div className="w-full relative px-2 py-4">
