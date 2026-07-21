@@ -1,0 +1,6 @@
+{
+  "appId": "com.egovhackathon.eagapay",
+  "appName": "eAgapay",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

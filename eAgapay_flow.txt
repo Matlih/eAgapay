@@ -1,0 +1,111 @@
+Citizen User
+  → Login (EGOV Auth + Privacy Consent)
+  → Select Target Agencies (PCSO, DSWD, Malasakit, etc.)
+  → View Required Documents Checklist  ← ← ← ← ← ←
+  → Upload Documents                                ↑
+  → OCR Engine (extract text)                       ↑
+  → Validation (check against Agency Requirements)  ↑
+      ├─ Missing/Invalid → Notify → Re-upload ── → ↑
+      └─ Complete → EGOV AI Processor
+          → Query EGOV Central DB (get citizen data)
+          → Auto-Fill & Format GL
+          → ★ REVIEW & CONFIRM SCREEN ★  ← (NEW)
+          → Submit to Selected Agencies
+          → Tracking DB (update status)
+          → Push Notification to User
+          → Unified Dashboard (real-time view)
+
+=========================================================================
+
+Database Schema (Firestore)
+users/
+  {userId}/
+    profile: { name, address, citizenId, ... }
+    applications/
+      {applicationId}/
+        status: "pending" | "submitted" | "approved" | "rejected"
+        agencies: ["PCSO", "DSWD"]
+        documents: [{ type, storageUrl, ocrText, isValid }]
+        generatedGLs: [{ agencyId, formData, submittedAt }]
+        tracking: [{ timestamp, event, agency }]
+
+agencyRequirements/
+  {agencyId}/
+    requiredDocs: ["barangay_cert", "medical_abstract", ...]
+    formTemplate: { ... }
+
+=========================================================================
+
+Full Stack at a Glance
+┌─────────────────────────────────────────┐
+│           eAgapay Android App           │
+│  Kotlin + Jetpack Compose + Material 3  │
+│         Google ML Kit (OCR)             │
+├─────────────────────────────────────────┤
+│              Firebase                   │
+│  Auth │ Firestore │ Storage │ FCM       │
+│         Cloud Functions                 │
+├─────────────────────────────────────────┤
+│          Gemini API (optional)          │
+│     Smart field mapping & validation    │
+├─────────────────────────────────────────┤
+│      Simulated Agency Endpoints         │
+│   Malasakit │ DSWD │ PCSO (mock APIs)   │
+└─────────────────────────────────────────┘
+
+=========================================================================
+
+ML
+
+🧠 1. The True ML Tech Stack (Document AI)
+You need models that understand both text and layout (spatial awareness), because a Barangay Certificate looks visually different from a Medical Abstract, even if they contain similar words.
+
+Core Framework: PyTorch (via Hugging Face Transformers). It's the industry standard for DocAI right now.
+The Model:
+LayoutLM (v2 or v3) by Microsoft: This is the gold standard. It takes the image of the document and the OCR text simultaneously to understand the document's structure.
+Donut (Document Understanding Transformer): Even better for a hackathon. It's OCR-free (it reads the image directly and outputs JSON).
+Pipeline:
+Citizen uploads image.
+Image goes into the Model (e.g., Donut).
+Model classifies the document (doc_type: "barangay_certificate").
+Model extracts entities (patient_name: "Juan Dela Cruz", has_seal: true, is_expired: false).
+Validation logic simply checks if the JSON output matches requirements.
+
+🗂️ 2. The Dataset (The Hard Part)
+There is no public "Philippine Medical Assistance Document Dataset". You will have to build a custom, synthetic dataset.
+
+What you need:
+
+Classes: Barangay Certificate of Indigency, Medical Abstract, Hospital Bill/Quotation, Valid IDs.
+Volume: For fine-tuning a pre-trained model, you need about 100–300 annotated examples per document type.
+How to build it for a hackathon:
+
+Synthetic Generation (The Smart Way): Use a tool like Canva or Figma to create 5 "template" Barangay Certificates and Medical Abstracts.
+Faker Library: Write a quick Python script using the Faker library (with a Philippine locale if possible, or just generate random Filipino names/addresses) to auto-generate 200 variations of these templates.
+Data Augmentation (Crucial): Citizens take terrible photos. Use a Python library like Albumentations to programmatically ruin your pristine synthetic documents:
+Add blur.
+Add shadows (simulate taking a photo under a desk lamp).
+Rotate and skew (simulate taking a photo at an angle).
+Add noise and lower the resolution.
+Annotation: If you use LayoutLM, you need to draw bounding boxes around the "Name", "Date", and "Seal". You can use free tools like Label Studio or Roboflow.
+
+💻 3. Can you train this on Google Colab?
+Absolutely, YES.
+
+Fine-tuning Document AI models is surprisingly lightweight compared to training LLMs.
+
+Hardware: The free T4 GPU on Google Colab is more than enough to fine-tune LayoutLM or Donut on a dataset of 1,000 images. It should take a few hours at most. (Colab Pro with an A100 or V100 will do it in minutes).
+Workflow:
+Mount your Google Drive to Colab (where your dataset lives).
+Load the pre-trained microsoft/layoutlmv3-base or naver-clova-ix/donut-base from Hugging Face.
+Train using the Hugging Face Trainer API.
+Save the fine-tuned .pt (PyTorch) model weights back to Google Drive.
+For your app backend (e.g., an AWS EC2 or even a local server for the demo), load these weights using an API framework like FastAPI to serve inferences to your Android app.
+🏆 Hackathon Pro-Tip (If you run out of time)
+Training a custom DocAI model might take 15+ hours of your hackathon just for data prep. If you get bottlenecked:
+
+Use Gemini Flash or GPT-4o API directly. Modern multimodal LLMs can act as zero-shot Document AI models.
+
+Send the image directly to the Gemini API.
+Prompt: "You are a Philippine government document validator. Analyze this image. Return a JSON object with: 1. document_type, 2. patient_name, 3. date_issued. If it is not a valid medical or barangay document, return an error."
+This gives you "True ML" validation with zero training data required, and you can build it in 20 minutes. You can tell the judges: "For the MVP we are using a foundational multimodal model (Gemini) for zero-shot validation, but our architecture allows swapping this for a fine-tuned, cost-effective Donut model in production." (Judges love this kind of architectural thinking).
