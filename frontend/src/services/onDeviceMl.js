@@ -14,7 +14,7 @@ export const onDeviceMlService = {
         resultType: CameraResultType.Uri,
         source: CameraSource.Camera
       });
-      return image.webPath || image.path;
+      return image.webPath; // webPath is crucial for WebView fetch
     } catch (error) {
       console.error("Document scan cancelled or failed:", error);
       return null;

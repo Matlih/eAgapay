@@ -8,6 +8,7 @@ import { jsonQueueService } from '../services/jsonQueue';
 import { useToast } from '../contexts/ToastContext';
 import AutofillModal from '../components/AutofillModal';
 import overlapData from '../data/requirementsOverlap.json';
+import { API_CONFIG } from '../services/apiConfig';
 
 export default function Requirements() {
   const location = useLocation();
@@ -66,6 +67,16 @@ export default function Requirements() {
   }, [showToast]);
 
   const handleSubmitClick = async (index) => {
+    if (!API_CONFIG.EGOV_AI_TOKEN) {
+       showToast("Mock Mode: Auto-Verified!", "success");
+       setReqs(prev => {
+         const newReqs = [...prev];
+         newReqs[index].status = "SUBMITTED";
+         return newReqs;
+       });
+       return;
+    }
+
     setLoadingIndex(index);
     try {
       const imageUri = await onDeviceMlService.scanDocumentNative();
@@ -136,7 +147,7 @@ export default function Requirements() {
           const isSubmitted = req.status === 'SUBMITTED';
           
           return (
-            <div key={req.id} className={`rounded-2xl p-4 shadow-sm border-l-4 flex flex-col relative overflow-hidden transition-all ${
+            <div key={req.id} className={`rounded-2xl p-4 pb-12 shadow-sm border-l-4 flex flex-col relative transition-all ${
               isEgov ? 'bg-blue-50 border-blue-500' : 
               isSubmitted ? 'bg-green-50 border-green-500' : 'bg-gray-100 border-gray-400'
             }`}>
@@ -172,7 +183,8 @@ export default function Requirements() {
       </div>
 
       <button 
-        className="absolute bottom-16 left-1/2 -translate-x-1/2 w-16 h-16 bg-[#1c3db8] rounded-full flex items-center justify-center shadow-xl shadow-[#1c3db8]/40 border-4 border-white hover:scale-105 active:scale-95 transition z-20"
+        disabled={!reqs.every(r => r.status === 'SUBMITTED' || r.status === 'VERIFIED_EGOV')}
+        className="absolute bottom-16 left-1/2 -translate-x-1/2 w-16 h-16 bg-[#1c3db8] rounded-full flex items-center justify-center shadow-xl shadow-[#1c3db8]/40 border-4 border-white hover:scale-105 active:scale-95 transition z-20 disabled:opacity-50 disabled:bg-gray-400 disabled:shadow-none"
         onClick={() => {
           showToast("Application blasted to selected agencies!", "success");
           setTimeout(() => navigate('/status', { state: { selectedAgencies } }), 1000);

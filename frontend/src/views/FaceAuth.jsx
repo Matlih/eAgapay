@@ -5,10 +5,12 @@ import { ArrowLeftIcon } from '@heroicons/react/24/solid';
 import Logos from '../components/Logos';
 import { eGovApiService } from '../services/egovApi';
 import { onDeviceMlService } from '../services/onDeviceMl';
+import { useToast } from '../contexts/ToastContext';
 
 export default function FaceAuth() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { showToast } = useToast();
   const dni = location.state?.dni || '';
   const [livenessToken, setLivenessToken] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -32,20 +34,23 @@ export default function FaceAuth() {
       }
 
       // 2. Proceed with verification
+      showToast("Verifying face against National ID...", "info");
       const verifyRes = await eGovApiService.verifyPersonalInfo({
-        firstName: "JUAN",
-        lastName: "DELA CRUZ",
-        birthDate: "1990-01-01",
+        firstName: "Montazar", 
+        lastName: "Matlih",
+        birthDate: "2007-06-19",
         livenessSessionId: livenessToken || "mock_session_id"
       });
-      if (verifyRes) {
-        navigate('/dashboard');
+      
+      if (verifyRes && verifyRes.status === "MATCH") {
+        showToast("Verification Successful!", "success");
+        setTimeout(() => navigate('/dashboard'), 1000);
       } else {
-        navigate('/otp');
+        showToast("Verification Failed: Face Mismatch", "error");
       }
     } catch (err) {
       console.error(err);
-      navigate('/otp');
+      showToast("Verification Service Error", "error");
     } finally {
       setLoading(false);
     }
